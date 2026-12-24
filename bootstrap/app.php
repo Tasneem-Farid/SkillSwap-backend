@@ -23,12 +23,4 @@ return Application::configure(basePath: dirname(__DIR__))
         fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
     );
 
-    $exceptions->report(function (\Throwable $e) {
-        logger()->error('API ERROR: ' . $e->getMessage(), [
-            'file' => $e->getFile(),
-            'line' => $e->getLine(),
-            'trace' => $e->getTraceAsString(),
-        ]);
-    });
-
 })->create();

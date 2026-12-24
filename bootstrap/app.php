@@ -4,7 +4,6 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Throwable;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -19,15 +18,19 @@ return Application::configure(basePath: dirname(__DIR__))
     ]);
 })
    ->withExceptions(function (Exceptions $exceptions): void {
+
     $exceptions->shouldRenderJsonWhen(
         fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
     );
 
-    $exceptions->report(function (Throwable $e) {
+    $exceptions->redirectGuestsTo(fn () => null);
+
+    $exceptions->report(function (\Throwable $e) {
         logger()->error('API ERROR: ' . $e->getMessage(), [
             'file' => $e->getFile(),
             'line' => $e->getLine(),
             'trace' => $e->getTraceAsString(),
         ]);
     });
+
 })->create();

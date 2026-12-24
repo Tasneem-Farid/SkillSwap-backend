@@ -10,7 +10,6 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 class Report extends Model
 {
     // جدول البلاغات لا يستخدم created_at و updated_at
-    public $timestamps = false;
 
     // المهارة التي تم تقديم بلاغ عليها
     public function skill(): BelongsTo

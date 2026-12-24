@@ -60,12 +60,16 @@ class AuthController extends Controller
     }
 
     // جلب بيانات المستخدم الحالي
-    public function user(Request $request)
-    {
-        return response()->json([
-            'user' => $request->user(),
-        ]);
-    }
+   public function user(Request $request)
+{
+    $user = $request->user();
+
+    return response()->json([
+        'success' => true,
+        'id' => $user->id,
+        'name' => $user->name,
+    ]);
+}
 
     // تحديث الملف الشخصي
     public function updateProfile(Request $request)

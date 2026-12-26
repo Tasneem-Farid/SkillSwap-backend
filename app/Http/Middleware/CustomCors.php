@@ -23,6 +23,9 @@ class CustomCors
             $response = $next($request);
         }
 
+        // علامة اختبار للتأكد من تنفيذ Middleware
+        $response->headers->set('X-Custom-Cors', 'Middleware-Reached');
+
         if ($origin && in_array($origin, $allowedOrigins, true)) {
             $response->headers->set('Access-Control-Allow-Origin', $origin);
             $response->headers->set('Vary', 'Origin');

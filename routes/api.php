@@ -3,6 +3,9 @@
 
 use Illuminate\Support\Facades\Route;
 use Illuminate\Http\Request;
+use Illuminate\Foundation\Http\Kernel;
+use ReflectionClass;
+
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\SkillController;
 use App\Http\Controllers\ExchangeRequestController;
@@ -15,12 +18,19 @@ use App\Http\Controllers\ChatbotController;
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
-// مسار مؤقت لفحص إعدادات CORS على Render
+// مسار مؤقت لفحص إعدادات CORS والـ Middleware على Render
 Route::get('/debug-cors', function (Request $request) {
+
+    $kernel = app(Kernel::class);
+
+    $reflection = new ReflectionClass($kernel);
+    $property = $reflection->getProperty('middleware');
+
     return response()->json([
         'cors_config' => config('cors'),
         'app_environment' => app()->environment(),
         'request_origin' => $request->header('Origin'),
+        'global_middleware' => $property->getValue($kernel),
     ]);
 });
 

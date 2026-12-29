@@ -2,6 +2,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\Request;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\SkillController;
 use App\Http\Controllers\ExchangeRequestController;
@@ -13,6 +14,15 @@ use App\Http\Controllers\ChatbotController;
 // إنشاء حساب وتسجيل الدخول
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+
+// مسار مؤقت لفحص إعدادات CORS على Render
+Route::get('/debug-cors', function (Request $request) {
+    return response()->json([
+        'cors_config' => config('cors'),
+        'app_environment' => app()->environment(),
+        'request_origin' => $request->header('Origin'),
+    ]);
+});
 
 // المسارات المحمية للمستخدمين المسجلين
 Route::middleware('auth:sanctum')->group(function () {
@@ -89,6 +99,7 @@ Route::middleware('auth:sanctum')->group(function () {
             'destroy'
         ]);
     });
-  // المساعد الذكي للبحث عن المهارات
-Route::post('/chatbot/search', [ChatbotController::class, 'search']);
+
+    // المساعد الذكي للبحث عن المهارات
+    Route::post('/chatbot/search', [ChatbotController::class, 'search']);
 });

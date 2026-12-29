@@ -8,6 +8,7 @@ use App\Http\Controllers\ExchangeRequestController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ChatbotController;
 
 // إنشاء حساب وتسجيل الدخول
 Route::post('/register', [AuthController::class, 'register']);
@@ -88,5 +89,6 @@ Route::middleware('auth:sanctum')->group(function () {
             'destroy'
         ]);
     });
-
+  // المساعد الذكي للبحث عن المهارات
+Route::post('/chatbot/search', [ChatbotController::class, 'search']);
 });

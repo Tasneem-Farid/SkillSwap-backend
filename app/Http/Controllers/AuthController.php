@@ -17,14 +17,33 @@ class AuthController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
+            'admin_code' => ['nullable', 'string', 'max:255'],
         ]);
 
+        // الصلاحية الافتراضية لكل حساب جديد
+        $role = 'user';
+
+        // جلب رمز المدير من إعدادات الخادم
+        $adminCode = config('services.skillswap.admin_secret_code');
+
+        // التحقق من رمز المدير
+        if (
+            !empty($adminCode) &&
+            !empty($validated['admin_code']) &&
+            hash_equals($adminCode, $validated['admin_code'])
+        ) {
+            $role = 'admin';
+        }
+
+        // إنشاء الحساب
         $user = User::create([
             'name' => $validated['name'],
             'email' => $validated['email'],
             'password' => Hash::make($validated['password']),
+            'role' => $role,
         ]);
 
+        // إنشاء رمز تسجيل الدخول
         $token = $user->createToken('auth_token')->plainTextToken;
 
         return response()->json([
@@ -60,16 +79,16 @@ class AuthController extends Controller
     }
 
     // جلب بيانات المستخدم الحالي
-   public function user(Request $request)
-{
-    $user = $request->user();
+    public function user(Request $request)
+    {
+        $user = $request->user();
 
-    return response()->json([
-        'success' => true,
-        'id' => $user->id,
-        'name' => $user->name,
-    ]);
-}
+        return response()->json([
+            'success' => true,
+            'id' => $user->id,
+            'name' => $user->name,
+        ]);
+    }
 
     // تحديث الملف الشخصي
     public function updateProfile(Request $request)

@@ -1,16 +1,22 @@
 <?php
-
 namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Symfony\Component\HttpFoundation\Response;
 
 class CustomCors
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $origin = $request->headers->get('Origin');
+        Log::info('CUSTOM CORS MIDDLEWARE REACHED', [
+            'method' => $request->method(),
+            'path' => $request->path(),
+            'origin' => $request->header('Origin'),
+        ]);
+
+        $origin = $request->header('Origin');
 
         $allowedOrigins = [
             'http://localhost:5173',
@@ -23,7 +29,6 @@ class CustomCors
             $response = $next($request);
         }
 
-        // علامة اختبار للتأكد من تنفيذ Middleware
         $response->headers->set('X-Custom-Cors', 'Middleware-Reached');
 
         if ($origin && in_array($origin, $allowedOrigins, true)) {

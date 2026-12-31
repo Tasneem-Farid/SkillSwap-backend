@@ -4,13 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Models\Skill;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
+use Illuminate\Support\Facades\RateLimiter;
 
 class ChatbotController extends Controller
 {
+    // الحد الأقصى: 20 طلبًا خلال 24 ساعة
+    private int $dailyLimit = 20;
+
+    private int $decaySeconds = 86400;
+
     /**
      * كلمات وعبارات متقاربة في المعنى.
-     * كل مجموعة تمثل مفهومًا واحدًا.
      */
     private array $synonyms = [
         ['تصميم', 'مصمم', 'تصميمات', 'جرافيك', 'جرافيكي', 'رسومات', 'رسم', 'شعار', 'لوجو', 'logo', 'graphic', 'design', 'figma', 'photoshop', 'illustrator'],
@@ -31,9 +35,33 @@ class ChatbotController extends Controller
 
     public function search(Request $request)
     {
+        // التحقق من صحة الرسالة
         $validated = $request->validate([
             'message' => ['required', 'string', 'min:2', 'max:500'],
         ]);
+
+        // إنشاء مفتاح خاص بكل مستخدم
+        $userId = $request->user()?->id ?? $request->ip();
+        $key = 'chatbot-search:' . $userId;
+
+        // التحقق من تجاوز الحد اليومي
+        if (RateLimiter::tooManyAttempts($key, $this->dailyLimit)) {
+            $seconds = RateLimiter::availableIn($key);
+
+            $hours = floor($seconds / 3600);
+            $minutes = floor(($seconds % 3600) / 60);
+
+            return response()->json([
+                'message' => 'لقد وصلت إلى الحد اليومي لاستخدام المساعد الذكي.',
+                'reply' => "استخدمت جميع طلباتك اليومية (20 طلبًا). يمكنك المحاولة مجددًا بعد {$hours} ساعة و{$minutes} دقيقة.",
+                'limit' => $this->dailyLimit,
+                'remaining' => 0,
+                'retry_after' => $seconds,
+            ], 429);
+        }
+
+        // احتساب الطلب الحالي
+        RateLimiter::hit($key, $this->decaySeconds);
 
         $message = $this->normalize($validated['message']);
 
@@ -119,11 +147,16 @@ class ChatbotController extends Controller
             ->pluck('skill')
             ->values();
 
+        // عدد الطلبات المتبقية
+        $remaining = RateLimiter::remaining($key, $this->dailyLimit);
+
         if ($results->isEmpty()) {
             return response()->json([
                 'reply' => 'ما لقيت مهارات مطابقة لطلبك حاليًا. جرّب تكتب اسم المهارة بطريقة مختلفة، أو ابحث بكلمات أكثر تحديدًا.',
                 'skills' => [],
                 'total' => 0,
+                'limit' => $this->dailyLimit,
+                'remaining' => $remaining,
             ]);
         }
 
@@ -131,6 +164,8 @@ class ChatbotController extends Controller
             'reply' => 'فهمت طلبك! لقيت المهارات التالية في منصة SkillSwap، مرتبة حسب مدى ارتباطها بطلبك:',
             'skills' => $results,
             'total' => $results->count(),
+            'limit' => $this->dailyLimit,
+            'remaining' => $remaining,
         ]);
     }
 
